@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>switch-wr — fleet demo</title>
+<meta name="description" content="เดินดูเครื่องมือจัดการ Cisco fleet 74 ตัว บนข้อมูลสังเคราะห์ทั้งหมด">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0D1117;--panel:#161E2D;--panel-2:#1E283C;--panel-3:#26324B;--edge:#32415A;
+  --txt:#E2E8F0;--dim:#64748B;
+  --green:#34D399;--green-bg:#0F3C2D;
+  --amber:#FBBF24;--amber-bg:#372A0A;
+  --red:#F87171;--red-bg:#3C0F0F;
+  --blue:#60A5FA;--blue-bg:#0F2850;
+  --cyan:#22D3EE;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --sans:"IBM Plex Sans Thai","IBM Plex Sans",system-ui,sans-serif;
+  --side:246px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--txt);font-family:var(--sans);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+
+/* ── honesty ribbon ─────────────────────────────────────────── */
+.ribbon{
+  background:var(--amber-bg);border-bottom:1px solid #4A3A12;color:#F5D98B;
+  padding:9px 18px;font-size:.82rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+}
+.ribbon b{color:var(--amber)}
+.ribbon a{color:var(--amber);margin-left:auto;font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-decoration:none;border:1px solid #4A3A12;border-radius:3px;padding:4px 10px}
+.ribbon a:hover{background:#4A3A12}
+
+/* ── shell ──────────────────────────────────────────────────── */
+.shell{display:grid;grid-template-columns:var(--side) 1fr;min-height:calc(100% - 40px)}
+
+/* sidebar */
+.side{background:var(--panel);border-right:1px solid var(--edge);display:flex;flex-direction:column;padding:20px 0 16px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 18px 22px;position:relative}
+.brand::before{content:"";position:absolute;left:0;top:2px;width:3px;height:20px;background:var(--cyan);border-radius:0 2px 2px 0}
+.brand .nm{font-family:var(--mono);font-size:1.05rem;font-weight:600;letter-spacing:-.01em}
+.brand .v{font-family:var(--mono);font-size:.6rem;color:var(--dim);background:var(--panel-2);border:1px solid var(--edge);border-radius:9px;padding:1px 7px}
+
+.navgrp{font-family:var(--mono);font-size:.58rem;letter-spacing:.2em;color:var(--dim);padding:16px 18px 7px}
+.nav{display:flex;align-items:center;gap:11px;padding:9px 18px;color:#AFBCCE;cursor:pointer;border-left:2px solid transparent;font-size:.88rem;background:none;border-top:0;border-right:0;border-bottom:0;width:100%;text-align:left;font-family:inherit}
+.nav:hover{background:rgba(50,65,90,.28);color:var(--txt)}
+.nav.on{color:var(--blue);border-left-color:var(--blue);background:rgba(15,40,80,.42)}
+.nav svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6}
+.side .foot{margin-top:auto;padding:0 18px}
+.logout{width:100%;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;color:var(--dim);background:var(--panel-2);border:1px solid var(--edge);border-radius:4px;padding:10px;cursor:not-allowed}
+
+/* main */
+.main{padding:18px 24px 60px;min-width:0}
+.topbar{display:flex;gap:12px;align-items:center;margin-bottom:20px}
+.search{flex:1;max-width:330px;display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:9px 13px;color:var(--dim)}
+.search input{flex:1;background:none;border:0;color:var(--txt);font-family:inherit;font-size:.82rem;outline:none}
+.search .k{font-family:var(--mono);font-size:.6rem;border:1px solid var(--edge);border-radius:4px;padding:2px 6px}
+.iconbtn{width:38px;height:38px;border-radius:9px;background:var(--panel);border:1px solid var(--edge);color:var(--dim);display:grid;place-items:center;cursor:default}
+.iconbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:13px}
+.tile{background:var(--panel);border:1px solid var(--edge);border-radius:9px;padding:16px 18px}
+.tile .lb{font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;color:var(--dim);line-height:1.5}
+.tile b{display:block;font-family:var(--mono);font-size:2rem;font-weight:600;line-height:1.25;margin:6px 0 2px}
+.tile .sb{font-family:var(--mono);font-size:.62rem;color:var(--dim);line-height:1.5}
+.tile.ok b{color:var(--green)} .tile.warn b{color:var(--amber)} .tile.bad b{color:var(--red)}
+
+/* quick actions */
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:9px;padding:20px;margin-top:16px}
+.qa{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.donut{position:relative;width:150px;height:150px;flex:none}
+.donut svg{transform:rotate(-90deg)}
+.donut .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut .pct{font-family:var(--mono);font-size:1.35rem;font-weight:600;color:var(--green)}
+.donut .cap{font-family:var(--mono);font-size:.55rem;letter-spacing:.15em;color:var(--dim);margin-top:2px}
+.qa .acts{display:flex;flex-direction:column;gap:11px;flex:1;min-width:230px}
+.qa .hd{font-family:var(--mono);font-size:.6rem;letter-spacing:.18em;color:var(--dim);width:100%;text-align:center;margin-bottom:-8px}
+.act{display:flex;align-items:center;gap:10px;background:var(--panel-2);border:1px solid var(--edge);border-radius:8px;padding:12px 16px;color:var(--txt);font-size:.85rem;cursor:pointer;font-family:inherit;text-align:left}
+.act:hover{border-color:var(--dim);background:var(--panel-3)}
+.act svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none}
+
+/* fleet overview */
+.fohead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:26px 0 12px}
+.fohead h2{font-size:1.15rem;font-weight:600;line-height:1.2}
+.fohead .cnt{font-family:var(--mono);font-size:.62rem;color:var(--dim);background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:4px 9px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:3px;margin-left:auto;overflow:auto}
+.seg button{font-family:inherit;font-size:.76rem;color:var(--dim);background:none;border:0;border-radius:6px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--panel-3);color:var(--txt)}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.chip{font-size:.75rem;color:var(--dim);background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:5px 13px;cursor:pointer}
+.chip.on{background:var(--panel-3);color:var(--txt);border-color:var(--dim)}
+
+.zone{font-family:var(--mono);font-size:.6rem;letter-spacing:.19em;color:var(--dim);margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:11px}
+.sw{background:var(--panel);border:1px solid var(--edge);border-radius:9px;padding:14px 16px}
+.sw.warn{border-color:#4A3A12} .sw.bad{border-color:#5C2020}
+.sw .n{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.85rem;font-weight:600}
+.sw .n .star{margin-left:auto;color:var(--dim);font-size:.8rem}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.dot.ok{background:var(--green)} .dot.warn{background:var(--amber)} .dot.bad{background:var(--red)}
+.sw .ip{font-family:var(--mono);font-size:.72rem;color:var(--dim);margin-top:4px}
+.bar{height:4px;border-radius:2px;background:var(--panel-3);margin:11px 0 9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue)}
+.bar i.warn{background:var(--amber)} .bar i.bad{background:var(--red)}
+.sw .ft{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:.66rem;color:var(--dim)}
+.sw .ft .tag{border:1px solid var(--edge);border-radius:4px;padding:1px 7px}
+.sw .ft .tag.wr{color:var(--green);border-color:#155E43}
+
+/* views */
+.view{display:none} .view.on{display:block}
+
+/* mac + wr */
+.field{width:100%;max-width:430px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;font-family:var(--mono);font-size:.85rem;padding:11px 13px;color:var(--txt)}
+.field:focus{outline:none;border-color:var(--blue)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.go{font-family:var(--mono);font-size:.75rem;letter-spacing:.05em;padding:10px 17px;border-radius:7px;cursor:pointer;background:var(--green-bg);border:1px solid #155E43;color:var(--green)}
+.go:disabled{opacity:.45;cursor:default}
+.hint{font-family:var(--mono);font-size:.68rem;color:var(--dim);max-width:60ch}
+.trace{margin-top:16px;font-family:var(--mono);font-size:.76rem;line-height:2;color:#9FB0C6}
+.trace div{padding-left:17px;position:relative}
+.trace div::before{content:"›";position:absolute;left:0;color:var(--dim)}
+.trace .hit{color:var(--green)} .trace .skip{color:var(--dim)}
+.answer{margin-top:14px;border-left:2px solid var(--green);background:var(--green-bg);padding:13px 16px;border-radius:0 4px 4px 0;font-family:var(--mono);font-size:.85rem;color:var(--green)}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.75rem}
+th{text-align:left;font-size:.58rem;letter-spacing:.11em;color:var(--dim);font-weight:600;padding:8px 11px;border-bottom:1px solid var(--edge)}
+td{padding:8px 11px;border-bottom:1px solid rgba(50,65,90,.3)}
+td.s.ok{color:var(--green)} td.s.bad{color:var(--red)} td.s.run{color:var(--blue)} td.s.wait{color:var(--dim)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* floating dock */
+.dock{position:fixed;left:calc(50% + var(--side)/2);bottom:20px;transform:translateX(-50%);display:flex;gap:6px;background:rgba(30,40,60,.92);border:1px solid var(--edge);border-radius:26px;padding:9px 13px;backdrop-filter:blur(8px);z-index:5}
+.dock button{width:34px;height:34px;border-radius:50%;background:none;border:0;color:var(--blue);display:grid;place-items:center;cursor:default}
+.dock button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.dock button:last-child{color:var(--dim)}
+
+@media (max-width:900px){
+  :root{--side:0px}
+  .shell{grid-template-columns:1fr}
+  .side{display:none}
+  .dock{left:50%}
+  .main{padding:16px 15px 70px}
+}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="ribbon">
+  <b>ข้อมูลสังเคราะห์ทั้งหมด</b>
+  <span>เครื่องมือตัวจริงดูแลอุปกรณ์เครือข่ายของบริษัท โค้ดจึง private — fleet ที่เห็นนี้สร้างขึ้นใหม่ ชื่อและไอพีเป็นของสมมติ แต่รูปร่างเท่าของจริง (74 ตัว 10 โซน)</span>
+  <a href="https://github.com/Olay097056">GITHUB</a>
+</div>
+
+<div class="shell">
+  <!-- ── sidebar ─────────────────────────────────────────── -->
+  <aside class="side">
+    <div class="brand"><span class="nm">switch-wr</span><span class="v">v2</span></div>
+
+    <div class="navgrp">OVERVIEW</div>
+    <button class="nav on" data-v="fleet" type="button">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard</button>
+    <button class="nav" data-v="wr" type="button">
+      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+      WR Run</button>
+
+    <div class="navgrp">FLEET</div>
+    <button class="nav" data-v="fleet" type="button">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="5" rx="1"/><rect x="3" y="14" width="18" height="5" rx="1"/></svg>
+      Switches</button>
+    <button class="nav" data-v="fleet" type="button">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      Profiles</button>
+    <button class="nav" data-v="fleet" type="button">
+      <svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
+      Diagnostics</button>
+    <button class="nav" data-v="fleet" type="button">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5l-6 5M12 11.5l6 5"/></svg>
+      Topology</button>
+
+    <div class="navgrp">OPERATIONS</div>
+    <button class="nav" data-v="fleet" type="button">
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg>
+      Backup</button>
+    <button class="nav" data-v="mac" type="button">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      MAC Lookup</button>
+    <button class="nav" data-v="fleet" type="button">
+      <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="19.5" r="1"/></svg>
+      AP / WLC</button>
+
+    <div class="foot"><button class="logout" type="button" disabled>LOG OUT</button></div>
+  </aside>
+
+  <!-- ── main ────────────────────────────────────────────── -->
+  <main class="main">
+    <div class="topbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="text" placeholder="Search switches, commands..." aria-label="Search">
+        <span class="k">Ctrl K</span>
+      </div>
+      <div class="iconbtn"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+      <div class="iconbtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9.5" r="1.2"/><circle cx="15" cy="9.5" r="1.2"/><circle cx="9.5" cy="15" r="1.2"/></svg></div>
+      <div class="iconbtn"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></div>
+      <div class="iconbtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3 2.4V14"/><circle cx="12" cy="17" r=".6"/></svg></div>
+    </div>
+
+    <!-- dashboard -->
+    <div class="view on" id="v-fleet">
+      <div class="tiles" id="tiles"></div>
+
+      <div class="card">
+        <div class="qa">
+          <div class="donut">
+            <svg width="150" height="150" viewBox="0 0 150 150">
+              <circle cx="75" cy="75" r="62" stroke="#26324B" stroke-width="11" fill="none"/>
+              <circle id="ring" cx="75" cy="75" r="62" stroke="#34D399" stroke-width="11" fill="none"
+                      stroke-linecap="round" stroke-dasharray="389.6" stroke-dashoffset="389.6"/>
+            </svg>
+            <div class="mid"><div class="pct" id="pct">—</div><div class="cap">FLEET HEALTH</div></div>
+          </div>
+          <div class="acts">
+            <div class="hd">QUICK SYSTEM ACTIONS</div>
+            <button class="act" data-go="wr" type="button">
+              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+              Run Write-Memory</button>
+            <button class="act" data-go="fleet" type="button">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+              Scan Topology</button>
+            <button class="act" data-go="fleet" type="button">
+              <svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg>
+              Backup Fleet</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="fohead">
+        <h2>Fleet Overview</h2>
+        <span class="cnt" id="focnt">74 switches</span>
+        <div class="seg">
+          <button class="on" type="button">Cards</button>
+          <button type="button">Heatmap Grid</button>
+          <button type="button">Floorplan</button>
+          <button type="button">3D Rack</button>
+        </div>
+      </div>
+
+      <div class="chips" id="chips"></div>
+      <div id="fleet"></div>
+    </div>
+
+    <!-- mac lookup -->
+    <div class="view" id="v-mac">
+      <div class="card">
+        <div class="fohead" style="margin:0 0 14px"><h2>MAC Lookup</h2></div>
+        <input class="field" type="text" id="mac" value="a4:bb:6d:2f:91:0e" spellcheck="false" aria-label="MAC address">
+        <div class="row">
+          <button class="go" id="find" type="button">ค้นหา</button>
+          <span class="hint">MAC จะโผล่บนพอร์ต uplink ของทุกสวิตช์ระหว่างทาง — ต้องเดินตาม CDP ต่อจนเจอพอร์ตที่ไม่มี neighbor ซึ่งคือพอร์ต access จริง</span>
+        </div>
+        <div class="trace" id="trace"></div>
+        <div id="answer"></div>
+      </div>
+    </div>
+
+    <!-- wr run -->
+    <div class="view" id="v-wr">
+      <div class="card">
+        <div class="fohead" style="margin:0 0 14px"><h2>WR Run</h2><span class="cnt">ชุดที่เปิดใช้งาน</span></div>
+        <div class="row" style="margin-top:0">
+          <button class="go" id="wrrun" type="button">เริ่มรัน</button>
+          <span class="hint" id="wrstat">ของจริงตั้งเวลาไว้ 02:00 ทุกคืน ปุ่มนี้คือการสั่งรันเอง</span>
+        </div>
+        <div class="scroll" style="margin-top:15px">
+          <table><thead><tr><th>สวิตช์</th><th>ไอพี</th><th>โซน</th><th>สถานะ</th><th>เวลา</th></tr></thead>
+          <tbody id="wrbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="dock">
+  <button type="button" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+  <button type="button" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5l-6 5M12 11.5l6 5"/></svg></button>
+  <button type="button" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg></button>
+  <button type="button" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+  <button type="button" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var FLEET = [], zones = [], filter = "all";
+
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function seed(str){ var h=0; for(var i=0;i<str.length;i++) h=(h*31+str.charCodeAt(i))|0; return Math.abs(h); }
+
+  function stateFor(sw){
+    var s = seed(sw[0]);
+    var ports = 8 + (s % 40);
+    var used  = Math.min(ports, 2 + (s >> 3) % ports);
+    var errs  = (s % 29 === 0) ? 1 + (s % 3) : 0;
+    var flaps = (s % 37 === 0) ? 1 : 0;
+    var backupDays = s % 30;
+    var status = errs ? "bad" : (flaps || backupDays > 18 ? "warn" : "ok");
+    return {ports:ports, used:used, errs:errs, flaps:flaps, backupDays:backupDays, status:status,
+            wr: sw[2] === "Core"};
+  }
+
+  function counts(){
+    var c = {ok:0, warn:0, bad:0, stale:0};
+    FLEET.forEach(function(sw){
+      c[sw._st.status]++;
+      if (sw._st.backupDays > 18) c.stale++;
+    });
+    return c;
+  }
+
+  function renderTop(){
+    var c = counts(), health = (c.ok / FLEET.length * 100);
+    document.getElementById("tiles").innerHTML =
+        '<div class="tile"><div class="lb">TOTAL<br>SWITCHES</div><b>' + FLEET.length + '</b><div class="sb">across ' + zones.length + '<br>zones</div></div>'
+      + '<div class="tile ok"><div class="lb">HEALTHY</div><b>' + c.ok + '</b><div class="sb">' + health.toFixed(1) + '%<br>of fleet</div></div>'
+      + '<div class="tile warn"><div class="lb">WARNINGS</div><b>' + c.warn + '</b><div class="sb">port errors /<br>flaps</div></div>'
+      + '<div class="tile bad"><div class="lb">CRITICAL</div><b>' + c.bad + '</b><div class="sb">wr failed /<br>stale backup</div></div>';
+
+    var ring = document.getElementById("ring"), circ = 389.6;
+    ring.style.transition = "stroke-dashoffset 1.1s ease";
+    ring.setAttribute("stroke", health > 90 ? "#34D399" : health > 75 ? "#FBBF24" : "#F87171");
+    document.getElementById("pct").textContent = health.toFixed(1) + "%";
+    document.getElementById("pct").style.color = health > 90 ? "#34D399" : health > 75 ? "#FBBF24" : "#F87171";
+    setTimeout(function(){ ring.style.strokeDashoffset = circ * (1 - health/100); }, 60);
+
+    document.getElementById("focnt").textContent = FLEET.length + " switches";
+    document.getElementById("chips").innerHTML =
+        chip("all", "ALL (" + FLEET.length + ")")
+      + chip("ok", "Healthy (" + c.ok + ")")
+      + chip("warn", "Warnings (" + c.warn + ")")
+      + chip("bad", "Critical (" + c.bad + ")")
+      + chip("stale", "Stale Backup (" + c.stale + ")");
+    bindChips();
+  }
+
+  function chip(k, label){
+    return '<button class="chip' + (filter === k ? " on" : "") + '" data-f="' + k + '" type="button">' + label + '</button>';
+  }
+  function bindChips(){
+    document.querySelectorAll("[data-f]").forEach(function(b){
+      b.addEventListener("click", function(){ filter = b.getAttribute("data-f"); renderTop(); renderFleet(); });
+    });
+  }
+
+  function keep(st){
+    if (filter === "all") return true;
+    if (filter === "stale") return st.backupDays > 18;
+    return st.status === filter;
+  }
+
+  function renderFleet(){
+    var h = "";
+    zones.forEach(function(z){
+      var list = FLEET.filter(function(s){ return s[2] === z && keep(s._st); });
+      if (!list.length) return;
+      h += '<div class="zone">' + esc(z.toUpperCase()) + ' · ' + list.length + '</div><div class="grid">';
+      list.forEach(function(sw){
+        var st = sw._st, pct = Math.round(st.used / st.ports * 100);
+        h += '<div class="sw ' + st.status + '">'
+           + '<div class="n"><i class="dot ' + st.status + '"></i>' + esc(sw[0]) + '<span class="star">☆</span></div>'
+           + '<div class="ip">' + esc(sw[1]) + '</div>'
+           + '<div class="bar"><i class="' + (st.status === "ok" ? "" : st.status) + '" style="width:' + pct + '%"></i></div>'
+           + '<div class="ft"><span>' + st.used + '/' + st.ports + ' ports used</span>'
+           + '<span class="tag' + (st.wr ? " wr" : "") + '">' + (st.wr ? "wr on" : "excluded") + '</span></div>'
+           + '<div class="ft" style="margin-top:6px"><span>backup ' + st.backupDays + 'd ago</span>'
+           + '<span>' + (st.errs ? st.errs + " err" : (st.flaps ? "1 flap" : "clean")) + '</span></div>'
+           + '</div>';
+      });
+      h += "</div>";
+    });
+    document.getElementById("fleet").innerHTML = h || '<div class="hint" style="margin-top:18px">ไม่มีสวิตช์ที่ตรงกับตัวกรองนี้</div>';
+  }
+
+  /* ── MAC walk ────────────────────────────────────────────── */
+  function macWalk(){
+    var mac = document.getElementById("mac").value.trim() || "a4:bb:6d:2f:91:0e";
+    var core = FLEET.filter(function(s){ return s[2] === "Core"; });
+    var acc  = FLEET.filter(function(s){ return s[2] !== "Core"; });
+    var target = acc[seed(mac) % acc.length];
+    var dist   = acc[seed(mac + "d") % acc.length];
+    var port   = 2 + seed(mac) % 22;
+
+    var steps = [
+      {t:"ถาม core " + core[0][0] + " (" + core[0][1] + ") — เจอ MAC บน Po1 ซึ่งเป็น uplink ไม่ใช่ปลายทาง", c:"skip"},
+      {t:"ตาม CDP จาก Po1 → " + dist[0] + " (" + dist[1] + ")", c:""},
+      {t:"ถาม " + dist[0] + " — เจอบน Gi1/0/24 ยังเป็น uplink อยู่", c:"skip"},
+      {t:"ตาม CDP ต่อ → " + target[0] + " (" + target[1] + ")", c:""},
+      {t:"ถาม " + target[0] + " — เจอบน Gi1/0/" + port + " และไม่มี CDP neighbor บนพอร์ตนี้", c:"hit"}
+    ];
+
+    var trace = document.getElementById("trace"), ans = document.getElementById("answer");
+    trace.innerHTML = ""; ans.innerHTML = "";
+    document.getElementById("find").disabled = true;
+
+    var i = 0;
+    (function next(){
+      if (i >= steps.length){
+        ans.innerHTML = '<div class="answer">' + esc(mac) + ' → ' + esc(target[0])
+                      + ' พอร์ต Gi1/0/' + port + ' · ' + esc(target[2]) + '</div>';
+        document.getElementById("find").disabled = false;
+        return;
+      }
+      var d = document.createElement("div");
+      if (steps[i].c) d.className = steps[i].c;
+      d.textContent = steps[i].t;
+      trace.appendChild(d);
+      i++; setTimeout(next, 620);
+    })();
+  }
+
+  /* ── WR run ──────────────────────────────────────────────── */
+  function wrRun(){
+    var scope = FLEET.filter(function(s){ return s[2] === "Core"; })
+                     .concat(FLEET.filter(function(s){ return s[2] !== "Core"; }).slice(0, 8));
+    var body = document.getElementById("wrbody");
+    body.innerHTML = scope.map(function(s){
+      return '<tr><td>' + esc(s[0]) + '</td><td style="color:var(--dim)">' + esc(s[1])
+           + '</td><td style="color:var(--dim)">' + esc(s[2])
+           + '</td><td class="s wait">รอคิว</td><td style="color:var(--dim)">—</td></tr>';
+    }).join("");
+
+    document.getElementById("wrrun").disabled = true;
+    var stat = document.getElementById("wrstat"), i = 0, okc = 0, failc = 0;
+
+    (function next(){
+      if (i >= scope.length){
+        stat.textContent = "เสร็จ — สำเร็จ " + okc + " ล้มเหลว " + failc + " จาก " + scope.length;
+        document.getElementById("wrrun").disabled = false;
+        return;
+      }
+      var tr = body.children[i];
+      tr.children[3].className = "s run"; tr.children[3].textContent = "กำลังรัน";
+      setTimeout(function(){
+        var fail = seed(scope[i][0] + "wr") % 11 === 0;
+        var secs = (1.2 + (seed(scope[i][0]) % 22) / 10).toFixed(1);
+        if (fail){ failc++; tr.children[3].className = "s bad"; tr.children[3].textContent = "ล้มเหลว — timeout"; }
+        else { okc++; tr.children[3].className = "s ok"; tr.children[3].textContent = "สำเร็จ"; }
+        tr.children[4].textContent = secs + "s";
+        stat.textContent = "กำลังรัน " + (i+1) + "/" + scope.length;
+        i++; next();
+      }, 260);
+    })();
+  }
+
+  /* ── nav ─────────────────────────────────────────────────── */
+  function show(v, el){
+    document.querySelectorAll(".nav").forEach(function(x){ x.classList.remove("on"); });
+    if (el) el.classList.add("on");
+    document.querySelectorAll(".view").forEach(function(x){ x.classList.remove("on"); });
+    document.getElementById("v-" + v).classList.add("on");
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll(".nav").forEach(function(b){
+    b.addEventListener("click", function(){ show(b.getAttribute("data-v"), b); });
+  });
+  document.querySelectorAll("[data-go]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var v = b.getAttribute("data-go");
+      show(v, document.querySelector('.nav[data-v="' + v + '"]'));
+    });
+  });
+
+  document.getElementById("find").addEventListener("click", macWalk);
+  document.getElementById("wrrun").addEventListener("click", wrRun);
+
+  fetch("fleet.json").then(function(r){ return r.json(); }).then(function(j){
+    FLEET = j;
+    FLEET.forEach(function(sw){ sw._st = stateFor(sw); });
+    zones = FLEET.map(function(s){ return s[2]; }).filter(function(z,i,a){ return a.indexOf(z) === i; });
+    renderTop(); renderFleet();
+  }).catch(function(e){
+    document.getElementById("fleet").textContent = "โหลด fleet.json ไม่สำเร็จ: " + e.message;
+  });
+})();
+</script>
+</body>
+</html>
