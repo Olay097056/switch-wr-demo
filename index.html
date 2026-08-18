@@ -171,27 +171,27 @@ td.s.ok{color:var(--green)} td.s.bad{color:var(--red)} td.s.run{color:var(--blue
       WR Run</button>
 
     <div class="navgrp">FLEET</div>
-    <button class="nav" data-v="fleet" type="button">
+    <button class="nav" data-v="switches" type="button">
       <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="5" rx="1"/><rect x="3" y="14" width="18" height="5" rx="1"/></svg>
       Switches</button>
-    <button class="nav" data-v="fleet" type="button">
+    <button class="nav" data-v="profiles" type="button">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
       Profiles</button>
-    <button class="nav" data-v="fleet" type="button">
+    <button class="nav" data-v="diagnostics" type="button">
       <svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
       Diagnostics</button>
-    <button class="nav" data-v="fleet" type="button">
+    <button class="nav" data-v="topology" type="button">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5l-6 5M12 11.5l6 5"/></svg>
       Topology</button>
 
     <div class="navgrp">OPERATIONS</div>
-    <button class="nav" data-v="fleet" type="button">
+    <button class="nav" data-v="backup" type="button">
       <svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg>
       Backup</button>
     <button class="nav" data-v="mac" type="button">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       MAC Lookup</button>
-    <button class="nav" data-v="fleet" type="button">
+    <button class="nav" data-v="wlc" type="button">
       <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="19.5" r="1"/></svg>
       AP / WLC</button>
 
@@ -231,10 +231,10 @@ td.s.ok{color:var(--green)} td.s.bad{color:var(--red)} td.s.run{color:var(--blue
             <button class="act" data-go="wr" type="button">
               <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
               Run Write-Memory</button>
-            <button class="act" data-go="fleet" type="button">
+            <button class="act" data-go="topology" type="button">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
               Scan Topology</button>
-            <button class="act" data-go="fleet" type="button">
+            <button class="act" data-go="backup" type="button">
               <svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg>
               Backup Fleet</button>
           </div>
@@ -284,6 +284,18 @@ td.s.ok{color:var(--green)} td.s.bad{color:var(--red)} td.s.run{color:var(--blue
         </div>
       </div>
     </div>
+    <!-- switches -->
+    <div class="view" id="v-switches"></div>
+    <!-- profiles -->
+    <div class="view" id="v-profiles"></div>
+    <!-- diagnostics -->
+    <div class="view" id="v-diagnostics"></div>
+    <!-- topology -->
+    <div class="view" id="v-topology"></div>
+    <!-- backup -->
+    <div class="view" id="v-backup"></div>
+    <!-- wlc -->
+    <div class="view" id="v-wlc"></div>
   </main>
 </div>
 
@@ -459,6 +471,131 @@ td.s.ok{color:var(--green)} td.s.bad{color:var(--red)} td.s.run{color:var(--blue
     })();
   }
 
+
+  /* ── extra views (switches / profiles / diagnostics / topology / backup / wlc) ── */
+  function renderSwitches(){
+    var rows = FLEET.map(function(sw){
+      var st = sw._st, scls = st.status === "ok" ? "s ok" : (st.status === "bad" ? "s bad" : "");
+      return '<tr><td>'+esc(sw[0])+'</td><td style="color:var(--dim)">'+esc(sw[1])+'</td><td style="color:var(--dim)">'+esc(sw[2])+'</td>'
+        + '<td style="color:var(--dim)">'+esc(sw[3])+'</td>'
+        + '<td class="'+scls+'">'+(st.wr ? "wr on" : "excluded")+'</td>'
+        + '<td>'+st.used+'/'+st.ports+'</td>'
+        + '<td style="color:var(--dim)">'+st.backupDays+'d</td>'
+        + '<td class="'+(st.errs ? "s bad" : "")+'">'+(st.errs ? st.errs+" err" : (st.flaps ? "1 flap" : "clean"))+'</td></tr>';
+    }).join("");
+    document.getElementById("v-switches").innerHTML =
+      '<div class="fohead" style="margin:0 0 14px"><h2>Switches</h2><span class="cnt">'+FLEET.length+' · '+zones.length+' โซน</span></div>'
+      + '<div class="scroll"><table><thead><tr><th>ชื่อ</th><th>ไอพี</th><th>โซน</th><th>โปรไฟล์</th><th>WR</th><th>พอร์ต</th><th>backup</th><th>ความผิดปกติ</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+
+  var PROFILES = [
+    {id:"profile1", name:"Cisco IOS — ล็อกอิน telnet", conn:"telnet", steps:"enable → write memory"},
+    {id:"profile2", name:"Cisco IOS — telnet พร้อม user/password", conn:"telnet", steps:"enable → write memory"},
+    {id:"http_exec", name:"สวิตช์จัดการผ่านเว็บ (HTTP exec)", conn:"http", steps:"save"},
+    {id:"http_exec2", name:"สวิตช์เว็บ firmware ทางเลือก (HTTP exec)", conn:"http", steps:"save"}
+  ];
+  function renderProfiles(){
+    var rows = PROFILES.map(function(pp){
+      var n = FLEET.filter(function(s){ return s[3] === pp.id; }).length;
+      return '<tr><td>'+esc(pp.id)+'</td><td>'+esc(pp.name)+'</td><td style="color:var(--dim)">'+pp.conn+'</td>'
+        + '<td style="color:var(--dim)">'+esc(pp.steps)+'</td><td class="s ok">'+n+'</td></tr>';
+    }).join("");
+    document.getElementById("v-profiles").innerHTML =
+      '<div class="fohead" style="margin:0 0 14px"><h2>Login Profiles</h2><span class="cnt">'+PROFILES.length+' profiles</span></div>'
+      + '<div class="scroll"><table><thead><tr><th>ไอดี</th><th>ชื่อ</th><th>การเชื่อมต่อ</th><th>ขั้นตอน</th><th>ใช้งานอยู่</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+
+  function renderDiagnostics(){
+    var c = {bad:0, err:0, flap:0, stale:0};
+    FLEET.forEach(function(s){ var st = s._st; if (st.errs) c.err++; if (st.flaps) c.flap++; if (st.backupDays > 18) c.stale++; if (st.status === "bad") c.bad++; });
+    var tiles = '<div class="tile bad"><div class="lb">CRITICAL</div><b>'+c.bad+'</b><div class="sb">wr failed /<br>stale backup</div></div>'
+      + '<div class="tile"><div class="lb">SW มี ERROR</div><b>'+c.err+'</b><div class="sb">port error<br>counter</div></div>'
+      + '<div class="tile warn"><div class="lb">SW มี FLAP</div><b>'+c.flap+'</b><div class="sb">link flap<br>history</div></div>'
+      + '<div class="tile"><div class="lb">BACKUP เก่า</div><b>'+c.stale+'</b><div class="sb">เกิน 18 วัน<br>ยังไม่สำรอง</div></div>';
+    var rows = FLEET.map(function(sw){
+      var st = sw._st;
+      var pct = Math.round(st.used / st.ports * 100);
+      var col = st.status === "bad" ? "var(--red)" : (st.status === "warn" ? "var(--amber)" : "var(--green)");
+      return '<tr><td>'+esc(sw[0])+'</td><td style="color:var(--dim)">'+esc(sw[1])+'</td><td>'+st.ports+' พอร์ต</td>'
+        + '<td class="'+(st.errs ? "s bad" : (st.flaps ? "" : "s ok"))+'">'+(st.errs ? st.errs+" port errors" : (st.flaps ? "1 flap" : "ปกติ"))+'</td>'
+        + '<td><div style="height:4px;background:var(--panel-3);border-radius:2px;width:150px;overflow:hidden">'
+        + '<i style="display:block;height:100%;width:'+pct+'%;background:'+col+'"></i></div></td></tr>';
+    }).join("");
+    document.getElementById("v-diagnostics").innerHTML =
+      '<div class="fohead" style="margin:0 0 14px"><h2>Diagnostics</h2><span class="cnt">สรุปจากข้อมูลสังเคราะห์</span></div>'
+      + '<div class="tiles">'+tiles+'</div>'
+      + '<div class="card" style="padding:0;overflow:hidden"><div class="scroll"><table><thead><tr><th>สวิตช์</th><th>ไอพี</th><th>พอร์ต</th><th>สถานะ</th><th>ใช้งาน</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  }
+
+  function renderTopology(){
+    var W = 940, H = 460, cw = 150, cy0 = 64, rowH = 30;
+    var cores = FLEET.filter(function(s){ return s[2] === "Core"; });
+    var h = '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="background:var(--panel);border:1px solid var(--edge);border-radius:9px">';
+    // core column (left)
+    h += '<text x="26" y="26" fill="#64748B" font-size="10" font-family="monospace">CORE</text>';
+    cores.forEach(function(c, i){ h += node(c, 26, cy0 + i * rowH); });
+    // one column per zone
+    var zi = 0;
+    zones.forEach(function(z){
+      if (z === "Core") return;
+      var xs = FLEET.filter(function(s){ return s[2] === z; });
+      var x = 70 + (zi++) * cw;
+      h += '<text x="'+x+'" y="26" fill="#64748B" font-size="9" font-family="monospace">'+esc(z)+'</text>';
+      xs.forEach(function(s, i){
+        var y = cy0 + i * rowH;
+        h += '<line x1="26" y1="'+(cy0 + cores.length * rowH / 2)+'" x2="'+(x-9)+'" y2="'+y+'" stroke="#26324B" stroke-width="1"/>';
+        h += node(s, x, y);
+      });
+    });
+    h += '</svg>';
+    document.getElementById("v-topology").innerHTML =
+      '<div class="fohead" style="margin:0 0 14px"><h2>Topology</h2><span class="cnt">'+(zones.length-1)+' โซน · '+FLEET.length+' สวิตช์</span></div>' + h;
+  }
+  function node(sw, x, y){
+    var st = sw._st;
+    var col = st.status === "bad" ? "var(--red)" : (st.status === "warn" ? "var(--amber)" : "var(--green)");
+    return '<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+col+'" opacity="0.9"/>'
+      + '<text x="'+(x+11)+'" y="'+(y+3)+'" fill="#9FB0C6" font-size="9" font-family="monospace">'+esc(sw[0])+'</text>';
+  }
+
+  function renderBackup(){
+    var h = "";
+    zones.forEach(function(z){
+      var list = FLEET.filter(function(s){ return s[2] === z; });
+      h += '<div class="zone">'+esc(z)+' · '+list.length+'</div><div class="scroll"><table><thead><tr><th>สวิตช์</th><th>last saved</th><th>สถานะ</th></tr></thead><tbody>';
+      list.forEach(function(s){
+        var st = s._st;
+        h += '<tr><td>'+esc(s[0])+'</td><td style="color:var(--dim)">'+st.backupDays+'d ago</td>'
+          + '<td class="'+(st.backupDays > 18 ? "s bad" : "s ok")+'">'+(st.backupDays > 18 ? "stale" : "ok")+'</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    });
+    document.getElementById("v-backup").innerHTML =
+      '<div class="fohead" style="margin:0 0 14px"><h2>Configuration Backup</h2><span class="cnt">ของจริง overwrite ทุกครั้ง ไม่เก็บ history</span></div>' + h;
+  }
+
+  function renderWlc(){
+    var wlcs = [{id:"WLC-1", ip:"10.10.50.1", aps:20},{id:"WLC-2", ip:"10.10.50.2", aps:19}];
+    var aps = [], ai = 0;
+    FLEET.forEach(function(s){
+      if (s._st.status === "bad" || ai >= 30) return;
+      var tail = s[0].split("-").slice(1).join("");
+      aps.push({n:"AP-" + (ai+1) + "-" + tail, up:s[1], w:(ai % 2 ? "WLC-1" : "WLC-2")});
+      ai++;
+    });
+    var tiles = wlcs.map(function(w){
+        return '<div class="tile"><div class="lb">'+w.id+'<br>CONTROLLER</div><b>'+w.aps+'</b><div class="sb">'+w.aps+' APs<br>'+w.ip+'</div></div>';
+    }).join("");
+    var rows = aps.map(function(a){
+        return '<tr><td>'+esc(a.n)+'</td><td style="color:var(--dim)">'+esc(a.up)+'</td><td>'+a.w+'</td><td class="s ok">เชื่อมอยู่</td></tr>';
+    }).join("");
+    document.getElementById("v-wlc").innerHTML =
+      '<div class="fohead" style="margin:0 0 14px"><h2>Wireless Controllers / AP</h2></div>'
+      + '<div class="tiles">'+tiles+'</div>'
+      + '<div class="card" style="padding:0;overflow:hidden"><div class="fohead" style="margin:14px 16px 0"><h2 style="font-size:1rem">Access Points</h2><span class="cnt">'+aps.length+' APs</span></div>'
+      + '<div class="scroll"><table><thead><tr><th>AP</th><th>สวิตช์ uplink</th><th>controller</th><th>สถานะ</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  }
+
   /* ── nav ─────────────────────────────────────────────────── */
   function show(v, el){
     document.querySelectorAll(".nav").forEach(function(x){ x.classList.remove("on"); });
@@ -485,6 +622,8 @@ td.s.ok{color:var(--green)} td.s.bad{color:var(--red)} td.s.run{color:var(--blue
     FLEET.forEach(function(sw){ sw._st = stateFor(sw); });
     zones = FLEET.map(function(s){ return s[2]; }).filter(function(z,i,a){ return a.indexOf(z) === i; });
     renderTop(); renderFleet();
+    renderSwitches(); renderProfiles(); renderDiagnostics();
+    renderTopology(); renderBackup(); renderWlc();
   }).catch(function(e){
     document.getElementById("fleet").textContent = "โหลด fleet.json ไม่สำเร็จ: " + e.message;
   });

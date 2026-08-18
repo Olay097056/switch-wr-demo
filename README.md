@@ -16,6 +16,11 @@ use. What is faithful is the *shape* — 74 switches across 10 zones with the sa
 profile and connection mix — so the interface behaves the way it does in
 production.
 
+Every sidebar tab opens its own view with live-rendered synthetic data:
+**Dashboard** (fleet cards + health ring), **Switches**, **Profiles**,
+**Diagnostics**, **Topology** (zone-clustered graph), **Backup**, **MAC Lookup**
+(animated CDP walk) and **AP / WLC**.
+
 ## What the demo covers
 
 **Dashboard** — fleet health, per-zone switch cards with port usage, backup age,
