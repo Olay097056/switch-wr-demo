@@ -21,7 +21,14 @@ production.
 
 **Dashboard** — fleet health ring, stat tiles, and per-zone switch cards
 showing port usage, backup age, error and flap counts. Filter chips for
-healthy / warnings / critical / stale backup, the same ones used day to day.
+healthy / warnings / critical / stale backup, plus Cards, Heatmap Grid and a
+schematic zone view. Search filters the fleet; selecting a switch opens its
+synthetic rack inspector.
+
+**3D Rack** — an illustrative cabinet view with selectable zones, switches and
+sample ports. The inspector shows generated status and port details. Cabinet
+positions, IPs and port values are synthetic; the page never connects to a
+device. A theme control switches between the light and dark palettes.
 
 **Switches** — the full 74-row inventory: host, zone, login profile,
 connection type (telnet vs HTTP exec), WR-eligibility flag.
